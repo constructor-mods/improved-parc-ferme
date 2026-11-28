@@ -20,13 +20,23 @@ constexpr uint32_t kWaitingInGarage = 9;
 // How often the waiting car is logged.
 constexpr auto kHoldLogEvery = std::chrono::seconds(1);
 
+// The tracks that also have a reverse layout (Silverstone, Austria, Zandvoort), by length.
+inline bool has_reverse_layout(const std::string &track)
+{
+    return track == "length_5891" || track == "length_4323" || track == "length_4259";
+}
+
 // True when the known pit exit points the way the cars on the grid face. A reverse layout has the same length as the
-// normal one, so its pit exit can't be told apart by the track alone. Never called while holding a lock.
+// normal one, so its pit exit can't be told apart by the track alone. Only those tracks are checked: on others the
+// pit exit can face away from the grid after a hairpin (Spa). Never called while holding a lock.
 inline bool pit_exit_fits_the_grid()
 {
     std::lock_guard<std::mutex> lock(g_exit_mutex);
     if (!g_pit_exit) {
         return false;
+    }
+    if (!has_reverse_layout(g_track)) {
+        return true;
     }
     float along = 0;
     int counted = 0;

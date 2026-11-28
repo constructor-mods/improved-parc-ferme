@@ -257,6 +257,10 @@ void frame(double, void *)
         }
     }
     if (!to_garage.empty()) {
+        // No stop at the pit exit line on this start: the lights don't wait for the car.
+        let_lights_go();
+        log("[improved-parc-ferme] garage start: the lights go as normal, the car drives out %lld s later",
+            static_cast<long long>(kDriveOutDelay.count()));
         send_to_garage(pit_lane, to_garage);
         if (!breach_just_told && hud::available()) {
             hud::toast("Pit lane start", "Parc ferme: setup changed after qualifying", 5, "generic");

@@ -1,7 +1,8 @@
 # Changelog
 
 ## 0.2.6
-- Held at the pit exit you no longer creep forward after lights out: your clutch stays in, so you can sit in 1st on full power and launch when the pit exit opens.
+- Real pit exit launch: while you are held after lights out your clutch stays in, so you can sit in 1st on full power. When the pit exit opens the clutch drops and you launch out of the pit lane, like in real F1.
+- No more creeping forward while you wait at the pit exit.
 
 ## 0.2.5
 - Spa: the pit lane start now stops you at the pit exit and holds you through the start (before, you could leave the pit lane at lights out and lead the race).

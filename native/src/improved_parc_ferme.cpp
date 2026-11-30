@@ -103,6 +103,13 @@ int service_pit_lane_start(int car)
 }
 
 uint32_t g_session = 0;
+// The last race.start, to tell Restart Session from the formation lap and the red flag (both start the race again).
+Clock::time_point g_last_race_start{};
+// The last time the game came out of its pause menu (Restart Session is picked there).
+Clock::time_point g_last_resume{};
+// Restart Session in a race starts no new session: only the race started value goes back to 0, with no race.start
+// around it. This long after the drop with no race.start, it was a restart.
+constexpr auto kRestartWait = std::chrono::seconds(2);
 // The session ended and no new one has been followed since.
 bool g_session_ended = false;
 // The game's Parc Ferme Rules setting for the session.
@@ -144,8 +151,66 @@ void follow_session(uint32_t session, bool rules_on)
     log("[improved-parc-ferme] session %u", session);
 }
 
+// Restart Session in the race: back to before the start, as at the session's start. Pit lane starts are kept.
+void restart_race_session()
+{
+    stop_waiting();
+    std::lock_guard<std::mutex> lock(g_mutex);
+    if (g_phase != Phase::racing) {
+        return;
+    }
+    log("[improved-parc-ferme] race session restarted: parc ferme is checked again until the start");
+    g_phase = Phase::before_start;
+    g_race_starts = 0;
+    g_restart_from_grid = false;
+    new_session_lights();
+    g_in_garage.clear();
+    g_driven_out.clear();
+    g_at_pit_exit.clear();
+    crews_stay_hidden(false);
+    hud_stays_in_garage(false);
+}
+
+// Watches the race started value for a Restart Session.
+void follow_restarts()
+{
+    static uint64_t drops_seen = 0;
+    static bool waiting = false;
+    static Clock::time_point dropped_at{};
+    uint64_t drops = g_race_start_drops.load();
+    auto now = Clock::now();
+    if (drops != drops_seen) {
+        drops_seen = drops;
+        waiting = true;
+        dropped_at = now;
+    }
+    if (!waiting || now - dropped_at < kRestartWait) {
+        return;
+    }
+    waiting = false;
+    Clock::time_point last_start{};
+    Clock::time_point last_resume{};
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        last_start = g_last_race_start;
+        last_resume = g_last_resume;
+    }
+    // A race.start close to the drop: the formation lap is over or a red flag restart, not Restart Session.
+    auto gap = last_start - dropped_at;
+    if (gap < kRestartWait && gap > -kRestartWait) {
+        return;
+    }
+    // Restart Session comes straight out of the pause menu.
+    auto since_resume = dropped_at - last_resume;
+    if (since_resume < Clock::duration::zero() || since_resume > kRestartWait) {
+        return;
+    }
+    restart_race_session();
+}
+
 void frame(double, void *)
 {
+    follow_restarts();
     std::vector<Message> messages;
     std::vector<int> to_garage;
     std::vector<int> to_pit_exit;
@@ -384,6 +449,7 @@ SWOFTY_REGISTER
         stop_waiting();
         std::lock_guard<std::mutex> lock(g_mutex);
         g_race_starts += 1;
+        g_last_race_start = Clock::now();
         g_phase = Phase::racing;
         g_restart_from_grid = restart_after_red_flag(g_race_starts);
         if (g_race_starts == 1) {
@@ -399,6 +465,10 @@ SWOFTY_REGISTER
         g_at_pit_exit.clear();
         crews_stay_hidden(false);
         hud_stays_in_garage(false);
+    });
+    events::on("game.resume").after([](std::span<const std::byte>, const events::Context &) {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        g_last_resume = Clock::now();
     });
     events::on("session.end").after([](std::span<const std::byte>, const events::Context &) {
         stop_waiting();

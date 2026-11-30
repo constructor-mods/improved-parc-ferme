@@ -106,6 +106,13 @@ inline bool checking()
 inline void setup_applied(int car, Block block, const Values &values)
 {
     SetupKey key{car, block};
+    auto before = g_last_applied.find(key);
+    if (before != g_last_applied.end()) {
+        std::string changed = changed_rows(before->second, values);
+        if (!changed.empty()) {
+            log("[improved-parc-ferme] car %d setup %d changed (%s)", car, int(block), changed.c_str());
+        }
+    }
     g_last_applied[key] = values;
     if (g_take_setup_now && !g_parc_ferme.count(key)) {
         g_parc_ferme[key] = values;

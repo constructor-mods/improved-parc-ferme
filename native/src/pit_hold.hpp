@@ -94,6 +94,8 @@ inline std::atomic<double> g_game_seconds{0};
 // The start system's "the race has started" value, last step.
 inline std::atomic<uint32_t> g_race_started_value{0};
 inline std::atomic<bool> g_race_started_known{false};
+// How many times the race started value went back to 0 (a formation lap, a red flag or Restart Session).
+inline std::atomic<uint64_t> g_race_start_drops{0};
 // The last speed and distance to the stop, for the log.
 inline std::atomic<float> g_stop_speed{0};
 inline std::atomic<float> g_stop_distance{0};
@@ -296,6 +298,9 @@ inline void start_update(void *self, void *context)
     uint32_t started = 0;
     if (swofty::mem::read(reinterpret_cast<uintptr_t>(self) + kRaceStarted, started)) {
         uint32_t before = g_race_started_value.exchange(started);
+        if (before != 0 && started == 0) {
+            g_race_start_drops++;
+        }
         if ((before == 0) != (started == 0) || !g_race_started_known.load()) {
             swofty::log("[improved-parc-ferme] start system: race started value %#x", started);
         }

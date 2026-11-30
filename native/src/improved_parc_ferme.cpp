@@ -126,7 +126,7 @@ void follow_session(uint32_t session, bool rules_on)
     }
     g_session = session;
     g_session_ended = false;
-    g_chequered_seen = false;
+    g_race_got_going = false;
     g_pit_lane = nullptr;
     SessionKind kind = kind_of(session);
     // Parc Ferme Rules off in the game's settings: no parc ferme this session.
@@ -166,6 +166,7 @@ void restart_race_session()
     g_phase = Phase::before_start;
     g_race_starts = 0;
     g_restart_from_grid = false;
+    g_race_got_going = false;
     new_session_lights();
     g_in_garage.clear();
     g_driven_out.clear();
@@ -327,7 +328,7 @@ void frame(double, void *)
         }
     }
     // Outside the lock: all of these call into the game.
-    watch_for_chequered_flag(racing);
+    watch_race_got_going(racing);
     // Every session, the race too: a car driving out of the pits shows where the end of the pit lane is.
     learn_pit_exit(pit_lane);
     for (const Message &message : messages) {
@@ -524,14 +525,14 @@ SWOFTY_REGISTER
             g_parc_ferme_track = g_weekend_track;
             save_parc_ferme();
         }
-        // The race was run to the flag: this weekend's parc ferme is over.
-        if (g_phase == Phase::racing && g_chequered_seen) {
+        // The race got going: this weekend's parc ferme is over.
+        if (g_phase == Phase::racing && g_race_got_going) {
             start_qualifying();
             g_parc_ferme_track.clear();
             forget_saved_parc_ferme();
             log("[improved-parc-ferme] race over: parc ferme forgotten");
         }
-        g_chequered_seen = false;
+        g_race_got_going = false;
         // Quitting the race keeps parc ferme and the pit lane starts: loading the weekend again gives the same race.
         g_session_ended = true;
         g_phase = Phase::other;

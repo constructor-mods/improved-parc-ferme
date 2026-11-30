@@ -1,28 +1,23 @@
 // SPDX-License-Identifier: MIT
-// The chequered flag ends the weekend: once the race has been run to the flag, its parc ferme is forgotten, so a new
-// race at the same track starts clean.
+// A race that got going ends the weekend: when its session ends, its parc ferme is forgotten, so a new race at the
+// same track starts clean.
 #pragma once
-#include <swofty/live.hpp>
+#include "pit_hold.hpp"
 
 #include <atomic>
 
 namespace improved_parc_ferme {
 
-// Seen the chequered flag in this race session.
-inline std::atomic<bool> g_chequered_seen{false};
+// The race in this session got going (the start system says the race has started).
+inline std::atomic<bool> g_race_got_going{false};
 
-// Reads the game's flag. Calls into the launcher: never while holding g_mutex.
-inline void watch_for_chequered_flag(bool racing)
+inline void watch_race_got_going(bool racing)
 {
-    if (!racing || g_chequered_seen.load()) {
+    if (!racing || g_race_got_going.load() || g_race_started_value.load() == 0) {
         return;
     }
-    std::optional<swofty::live::Session> session = swofty::live::session();
-    if (!session || !session->chequered) {
-        return;
-    }
-    g_chequered_seen = true;
-    swofty::log("[improved-parc-ferme] chequered flag: parc ferme ends with this race");
+    g_race_got_going = true;
+    swofty::log("[improved-parc-ferme] the race is under way: parc ferme ends with this race");
 }
 
 } // namespace improved_parc_ferme

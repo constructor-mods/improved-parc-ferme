@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.6
+- Held at the pit exit you no longer creep forward after lights out: your clutch stays in, so you can sit in 1st on full power and launch when the pit exit opens.
+
 ## 0.2.5
 - Spa: the pit lane start now stops you at the pit exit and holds you through the start (before, you could leave the pit lane at lights out and lead the race).
 - On tracks where the pit lane bends before the exit, the car stops at the exit line instead of just outside its garage.

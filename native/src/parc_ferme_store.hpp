@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Quitting the game between qualifying and the race doesn't get you out of parc ferme. The addon keeps which track
-// had its qualifying and who already broke parc ferme. Back in the race, the setup each car has then becomes its parc
-// ferme setup. Quitting the race keeps it too, so loading the weekend again gives the same race. One weekend at a
-// time: practice, a new qualifying or a race at another track starts it over.
+// had its qualifying and each car's parc ferme setup. Back in the race, a car whose setup differs from it starts from
+// the pit lane; a car whose setup matches it (a save from before the change loaded again) starts from the grid. One
+// weekend at a time: practice, a new qualifying or a race at another track starts it over.
 #pragma once
 #include "parc_ferme.hpp"
 
 #include <swofty/storage.hpp>
 
+#include <map>
 #include <sstream>
 #include <string>
 
@@ -26,8 +27,12 @@ inline void save_parc_ferme()
         return;
     }
     std::string text = "track " + g_weekend_track + "\n";
-    for (int car : g_pit_lane_start) {
-        text += "start " + std::to_string(car) + "\n";
+    for (const auto &[key, values] : g_parc_ferme) {
+        text += "setup " + std::to_string(key.first) + " " + std::to_string(int(key.second));
+        for (const LockedRow &row : kLockedRows) {
+            text += " " + std::to_string(row_value(values, row.offset));
+        }
+        text += "\n";
     }
     swofty::storage::write(kParcFermeFile, text);
 }
@@ -38,8 +43,27 @@ inline void forget_saved_parc_ferme()
     swofty::storage::write(kParcFermeFile, "");
 }
 
+// One "setup" line of the file into a parc ferme setup. False if the line is broken.
+inline bool read_setup_line(std::istringstream &line, SetupKey &key, Values &values)
+{
+    int car = -1;
+    int block = 0;
+    if (!(line >> car >> block) || car < 0 || (block != 0 && block != 1)) {
+        return false;
+    }
+    key = {car, Block(block)};
+    for (const LockedRow &row : kLockedRows) {
+        int32_t value = 0;
+        if (!(line >> value)) {
+            return false;
+        }
+        set_row_value(values, row.offset, value);
+    }
+    return true;
+}
+
 // A race with no parc ferme from this launch: if qualifying at this track was before the game was closed, parc
-// ferme goes on with the setups the cars have now. Called while holding g_mutex.
+// ferme goes on with the setups kept then. Called while holding g_mutex.
 inline void load_parc_ferme()
 {
     if (!g_parc_ferme.empty() || g_take_setup_now || g_weekend_track.empty()) {
@@ -60,19 +84,32 @@ inline void load_parc_ferme()
         forget_saved_parc_ferme();
         return;
     }
-    int car = -1;
-    while (input >> word >> car) {
-        if (word == "start") {
-            g_pit_lane_start.insert(car);
+    std::map<SetupKey, Values> kept;
+    std::string line;
+    std::getline(input, line);
+    while (std::getline(input, line)) {
+        std::istringstream words(line);
+        SetupKey key{};
+        Values values;
+        if (words >> word && word == "setup" && read_setup_line(words, key, values)) {
+            kept[key] = values;
         }
     }
-    // The setups already applied in this race are the ones the cars had when the game was closed.
-    g_parc_ferme = g_last_applied;
     g_parc_ferme_track = track;
-    g_take_setup_now = true;
-    log("[improved-parc-ferme] qualifying at %s was before the game was closed: parc ferme goes on, %zu pit lane "
-        "starts",
-        track.c_str(), g_pit_lane_start.size());
+    if (kept.empty()) {
+        // A file from an older version (no setups in it): the setups the cars have now are the parc ferme setups.
+        g_parc_ferme = g_last_applied;
+        g_take_setup_now = true;
+        g_parc_ferme_changed = true;
+        log("[improved-parc-ferme] qualifying at %s was before the game was closed: parc ferme goes on with the "
+            "setups the cars have now",
+            track.c_str());
+        return;
+    }
+    g_parc_ferme = kept;
+    log("[improved-parc-ferme] qualifying at %s was before the game was closed: parc ferme goes on (%zu setups)",
+        track.c_str(), kept.size());
+    check_setups_again();
 }
 
 } // namespace improved_parc_ferme

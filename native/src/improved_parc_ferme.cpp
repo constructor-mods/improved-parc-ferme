@@ -457,6 +457,7 @@ SWOFTY_REGISTER
         g_test_waiting = g_test_car >= 0;
         g_test_since = Clock::now();
         // The session ended and this one has the same number (the race loaded again): follow it again.
+        bool loaded_again = g_session_ended;
         if (g_session_ended) {
             uint32_t again = g_session;
             g_session = 0;
@@ -467,7 +468,12 @@ SWOFTY_REGISTER
             if (g_parc_ferme_track != g_weekend_track) {
                 start_qualifying();
             }
+            bool had_parc_ferme = !g_parc_ferme.empty();
             load_parc_ferme();
+            // The race loaded again in this launch: who starts from the pit lane comes from the setups now.
+            if (loaded_again && had_parc_ferme && !g_take_setup_now) {
+                check_setups_again();
+            }
         }
     });
     // A restart in qualifying builds the cars again: parc ferme starts over.

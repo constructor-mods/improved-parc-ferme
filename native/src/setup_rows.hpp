@@ -45,6 +45,11 @@ inline int32_t row_value(const Values &values, size_t offset)
     return value;
 }
 
+inline void set_row_value(Values &values, size_t offset, int32_t value)
+{
+    std::memcpy(values.bytes.data() + offset, &value, sizeof value);
+}
+
 // The car a setup belongs to, the block the game applies and its values. False if the memory can't be read.
 inline bool read_setup(void *setup_manager, uint8_t *setup, uintptr_t &car, Block &block, Values &values)
 {

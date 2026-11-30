@@ -19,6 +19,7 @@
 #include "pit_exit_hold.hpp"
 #include "pit_hold.hpp"
 #include "pit_start.hpp"
+#include "race_end.hpp"
 #include "race_hud.hpp"
 #include "rows_service.hpp"
 #include "rules_setting.hpp"
@@ -125,6 +126,7 @@ void follow_session(uint32_t session, bool rules_on)
     }
     g_session = session;
     g_session_ended = false;
+    g_chequered_seen = false;
     g_pit_lane = nullptr;
     SessionKind kind = kind_of(session);
     // Parc Ferme Rules off in the game's settings: no parc ferme this session.
@@ -325,6 +327,7 @@ void frame(double, void *)
         }
     }
     // Outside the lock: all of these call into the game.
+    watch_for_chequered_flag(racing);
     // Every session, the race too: a car driving out of the pits shows where the end of the pit lane is.
     learn_pit_exit(pit_lane);
     for (const Message &message : messages) {
@@ -521,6 +524,14 @@ SWOFTY_REGISTER
             g_parc_ferme_track = g_weekend_track;
             save_parc_ferme();
         }
+        // The race was run to the flag: this weekend's parc ferme is over.
+        if (g_phase == Phase::racing && g_chequered_seen) {
+            start_qualifying();
+            g_parc_ferme_track.clear();
+            forget_saved_parc_ferme();
+            log("[improved-parc-ferme] race over: parc ferme forgotten");
+        }
+        g_chequered_seen = false;
         // Quitting the race keeps parc ferme and the pit lane starts: loading the weekend again gives the same race.
         g_session_ended = true;
         g_phase = Phase::other;

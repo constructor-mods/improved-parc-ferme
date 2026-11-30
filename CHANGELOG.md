@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.8
+- No more pit lane start left over from an earlier try at the same race. Loading a race again (a save, a game restart, Skip Formation Lap after a reload) now checks the setup you have: the qualifying setup = you start on the grid, a changed one = the pit lane.
+
 ## 0.2.7
 - Restart Session in the race: changing a locked setup row after the restart now sends you to the pit lane too (before, it was missed and you started on the grid).
 - Only your own car can get a pit lane start. Before, a pit lane start left over from an earlier race could land on an AI driver.

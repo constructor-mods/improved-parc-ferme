@@ -286,6 +286,17 @@ inline void undo_start_writes(const StartWrites &kept)
     }
 }
 
+// Puts a car's gearbox in a gear (its gear and the gear it shifts to).
+inline void set_gears(uintptr_t car, uint64_t gears)
+{
+    uintptr_t gear_box = 0;
+    if (!car || !swofty::mem::read(car + kGearBox, gear_box) || !gear_box ||
+        !swofty::mem::readable(gear_box + kGears, sizeof(uint64_t))) {
+        return;
+    }
+    *reinterpret_cast<uint64_t *>(gear_box + kGears) = gears;
+}
+
 inline void start_update(void *self, void *context)
 {
     uintptr_t driving = car_driving_before_the_start();
@@ -313,6 +324,8 @@ inline void start_update(void *self, void *context)
     uintptr_t let_go = g_let_go.exchange(0);
     if (let_go && swofty::mem::readable(let_go + kLockBits, sizeof(uint32_t))) {
         *reinterpret_cast<uint32_t *>(let_go + kLockBits) &= ~kStartLock;
+        // Held in neutral after lights out: first gear to pull away.
+        set_gears(let_go, kFirstGear);
     }
     std::optional<StopPlan> plan;
     {
@@ -321,6 +334,11 @@ inline void start_update(void *self, void *context)
     }
     if (plan) {
         stop_step(*plan, float(step));
+        // After lights out the grid's neutral is over: a car standing at the line would creep forward in gear with the
+        // throttle on. It stays in neutral until it is let go, like on the grid.
+        if (g_standing.load() && g_race_started_value.load() != 0) {
+            set_gears(plan->car, kNeutral);
+        }
     }
 }
 

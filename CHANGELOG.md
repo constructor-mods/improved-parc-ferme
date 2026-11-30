@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.5
+- Spa: the pit lane start now stops you at the pit exit and holds you through the start (before, you could leave the pit lane at lights out and lead the race).
+- On tracks where the pit lane bends before the exit, the car stops at the exit line instead of just outside its garage.
+- If a track falls back to the garage start, the start lights no longer wait for a car that never reaches the pit exit.
+
 ## 0.2.4
 - Marked as not working with Manual Pit Lane: both take over your car in the pit lane, so the pit lane start broke with it on. The launcher now asks you to turn one of them off.
 

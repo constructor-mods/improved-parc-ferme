@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Before the start the game holds the clutch in for every human car, ready for the launch. The car driving down the
-// pit lane gets its clutch let out instead, so the engine drives the car and doesn't rev free on the limiter.
+// pit lane gets its clutch let out instead, so the engine drives the car and doesn't rev free on the limiter. After
+// lights out the car waiting at the pit exit gets its clutch held in, so it can't creep forward in gear.
 #pragma once
 #include <swofty/mem.hpp>
 #include <swofty/mixin.hpp>
@@ -26,13 +27,20 @@ constexpr uintptr_t kClutchIn = 0x1c0;
 inline GearBoxUpdate g_gear_box_update = nullptr;
 // The car whose clutch is let out, or 0.
 inline std::atomic<uintptr_t> g_clutch_out_car{0};
+// The car whose clutch is held in, or 0: it stands at the pit exit after lights out.
+inline std::atomic<uintptr_t> g_clutch_in_car{0};
 
 inline void gear_box_update(void *gear_box, float step)
 {
     uintptr_t free_car = g_clutch_out_car.load();
+    uintptr_t held_car = g_clutch_in_car.load();
     uintptr_t car = 0;
-    if (free_car && swofty::mem::read(reinterpret_cast<uintptr_t>(gear_box) + kGearBoxCar, car) && car == free_car) {
-        *reinterpret_cast<float *>(car + kClutchIn) = 0.0f;
+    if ((free_car || held_car) && swofty::mem::read(reinterpret_cast<uintptr_t>(gear_box) + kGearBoxCar, car)) {
+        if (car == free_car) {
+            *reinterpret_cast<float *>(car + kClutchIn) = 0.0f;
+        } else if (car == held_car) {
+            *reinterpret_cast<float *>(car + kClutchIn) = 1.0f;
+        }
     }
     g_gear_box_update(gear_box, step);
 }

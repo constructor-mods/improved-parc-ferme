@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.7
+- Restart Session in the race: changing a locked setup row after the restart now sends you to the pit lane too (before, it was missed and you started on the grid).
+- Only your own car can get a pit lane start. Before, a pit lane start left over from an earlier race could land on an AI driver.
+
 ## 0.2.6
 - Real pit exit launch: while you are held after lights out your clutch stays in, so you can sit in 1st on full power. When the pit exit opens the clutch drops and you launch out of the pit lane, like in real F1.
 - No more creeping forward while you wait at the pit exit.

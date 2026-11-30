@@ -337,6 +337,12 @@ inline void start_update(void *self, void *context)
         // After lights out the grid's neutral is over: a car standing at the line would creep forward in gear with the
         // throttle on. It stays in neutral until it is let go, like on the grid.
         if (g_standing.load() && g_race_started_value.load() != 0) {
+            uintptr_t gear_box = 0;
+            uint32_t gear = 0;
+            if (swofty::mem::read(plan->car + kGearBox, gear_box) && gear_box &&
+                swofty::mem::read(gear_box + kGears, gear)) {
+                g_driving_gear = gear;
+            }
             set_gears(plan->car, kNeutral);
         }
     }

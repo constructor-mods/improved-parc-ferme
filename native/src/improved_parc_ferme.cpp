@@ -12,6 +12,7 @@
 #include <swofty/services.hpp>
 #include <swofty/systems/cars.hpp>
 
+#include "human_cars.hpp"
 #include "parc_ferme.hpp"
 #include "parc_ferme_store.hpp"
 #include "pit_exit.hpp"
@@ -235,6 +236,29 @@ void frame(double, void *)
         g_rules_on = rules_on;
         log("[improved-parc-ferme] session %u: Parc Ferme Rules %s", session, rules_on ? "on" : "off");
     }
+    // Who drives, only while a pit lane start still waits to be served.
+    bool start_waiting = false;
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        for (int car : g_pit_lane_start) {
+            if (!g_in_garage.count(car) && !g_at_pit_exit.count(car)) {
+                start_waiting = true;
+            }
+        }
+    }
+    std::set<int> humans;
+    if (start_waiting && pit_lane) {
+        humans = human_cars();
+        static std::set<int> humans_logged;
+        if (humans != humans_logged) {
+            humans_logged = humans;
+            std::string list;
+            for (int car : humans) {
+                list += " " + std::to_string(car);
+            }
+            log("[improved-parc-ferme] cars a person drives:%s", list.empty() ? " not known" : list.c_str());
+        }
+    }
     {
         std::lock_guard<std::mutex> lock(g_mutex);
         follow_session(session, g_rules_on);
@@ -248,6 +272,18 @@ void frame(double, void *)
         // a red flag the race restarts from the grid: no pit lane start then.
         if (racing && pit_lane && !g_restart_from_grid && lights_coming()) {
             auto now = Clock::now();
+            // An AI car never starts from the pit lane: only a person can break parc ferme.
+            std::vector<int> ai_cars;
+            for (int car : g_pit_lane_start) {
+                if (!humans.empty() && !humans.count(car) && car != g_test_car) {
+                    ai_cars.push_back(car);
+                }
+            }
+            for (int car : ai_cars) {
+                g_pit_lane_start.erase(car);
+                g_parc_ferme_changed = true;
+                log("[improved-parc-ferme] car %d is driven by the AI: no pit lane start", car);
+            }
             for (int car : g_pit_lane_start) {
                 if (g_in_garage.count(car) || g_at_pit_exit.count(car)) {
                     continue;

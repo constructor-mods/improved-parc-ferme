@@ -201,7 +201,12 @@ inline void stop_step(const StopPlan &plan, float step)
     }
     float x = matrix[12];
     float z = matrix[14];
-    float to_go = (plan.stop_x - x) * plan.direction_x + (plan.stop_z - z) * plan.direction_z;
+    // Near the line, how far is left along the pit lane's last straight. Further away the pit lane can bend (at Spa the
+    // garages sit beside the exit's line), so it's the distance to the stop spot instead.
+    float to_go = std::hypot(plan.stop_x - x, plan.stop_z - z);
+    if (to_go < kSlowFrom) {
+        to_go = (plan.stop_x - x) * plan.direction_x + (plan.stop_z - z) * plan.direction_z;
+    }
     float speed = measured_speed(samples, HoldClock::now(), x, z);
     g_stop_distance = to_go;
     if (speed >= 0) {

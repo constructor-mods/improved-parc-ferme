@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.2.9
-- Brazil, Austria and Monaco: the pit lane start now stops you where the pit speed limit ends. Before, the car went on up the pit exit road and was braked hard there, which could glitch out when you had the car back.
+- Brazil, Austria and Monaco: the pit lane start now stops you at the pit exit lights, while the game still drives your car. Before, the car stopped further up the exit road after the game had handed it back to you, so it could fight you or get stuck.
 - The pit exits built into the addon are always used now, so a wrong one learned on your PC can't take over.
 
 ## 0.2.8

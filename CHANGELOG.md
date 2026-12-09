@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.9
+- Brazil, Austria and Monaco: the pit lane start now stops you where the pit speed limit ends. Before, the car went on up the pit exit road and was braked hard there, which could glitch out when you had the car back.
+- The pit exits built into the addon are always used now, so a wrong one learned on your PC can't take over.
+
 ## 0.2.8
 - No more pit lane start left over from an earlier try at the same race. Loading a race again (a save, a game restart, Skip Formation Lap after a reload) now checks the setup you have: the qualifying setup = you start on the grid, a changed one = the pit lane.
 - Once a race is under way, its parc ferme is over: a new Grand Prix at the same track starts clean.

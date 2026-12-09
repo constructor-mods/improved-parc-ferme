@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // The end of the pit lane on each track, found by driving out of the pits there, so the pit exit start works on the
-// first visit too. One drive out on a track is kept and used instead of these.
+// first visit too. These win over a drive out on this PC.
 #pragma once
 #include <string>
 
@@ -40,7 +40,7 @@ inline constexpr KnownPitExit kKnownPitExits[] = {
     // Shanghai
     {"length_5442", "0.2259 -0.0192 0.9740 0.0000 -0.0022 0.9998 0.0202 0.0000 -0.9742 -0.0068 0.2258 0.0000 -172.5014 -3.0218 378.3252 1.0000 -238.4128 393.8248 -0.973447 0.228914"},
     // Brazil
-    {"length_4294", "-0.5721 0.0034 -0.8202 0.0000 0.0407 0.9989 -0.0242 0.0000 0.8192 -0.0472 -0.5716 0.0000 -321.6389 50.2670 619.3895 1.0000 -227.5952 643.3439 0.969058 0.246834"},
+    {"length_4294", "-0.5721 0.0034 -0.8202 0.0000 0.0407 0.9989 -0.0242 0.0000 0.8192 -0.0472 -0.5716 0.0000 -399.9000 50.2670 666.9000 1.0000 -363.9000 658.3000 0.891600 -0.452600"},
     // Las Vegas
     {"length_6200", "-0.7440 0.0218 -0.6678 0.0000 0.0206 0.9997 0.0096 0.0000 0.6679 -0.0066 -0.7443 0.0000 523.9862 35.1811 680.7676 1.0000 546.5288 619.6649 0.346126 -0.938188"},
     // Lusail

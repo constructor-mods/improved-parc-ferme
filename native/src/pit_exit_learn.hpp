@@ -50,11 +50,11 @@ inline void learn_pit_exit(void *pit_lane)
         }
         std::optional<PitExit> exit = pit_exit_from_path(path->second);
         g_pit_lane_path.erase(path);
-        // A car's own drive out is kept over the addon's list.
-        if (!exit || (g_pit_exit && !g_pit_exit_built_in)) {
+        // The addon's list is kept over a car's own drive out: on some tracks the game's speed limit zone doesn't
+        // show where the pit lane ends, so a drive out can find the wrong spot.
+        if (!exit || g_pit_exit) {
             continue;
         }
-        g_pit_exit_built_in = false;
         swofty::log("[improved-parc-ferme] pit exit found on %s: wait at %.1f %.1f %.1f, exit at %.1f %.1f",
                     g_track.c_str(), exit->spot[kPositionX], exit->spot[kPositionY], exit->spot[kPositionZ],
                     exit->exit_x, exit->exit_z);
@@ -82,16 +82,16 @@ inline void at_track(const std::string &track)
     if (track.empty()) {
         return;
     }
-    if (load_pit_exit(track, exit)) {
-        g_pit_exit = exit;
-        swofty::log("[improved-parc-ferme] pit exit of %s known from an earlier visit", track.c_str());
-        return;
-    }
     const char *known = known_pit_exit(track);
     if (known && pit_exit_from(known, exit)) {
         g_pit_exit = exit;
         g_pit_exit_built_in = true;
         swofty::log("[improved-parc-ferme] pit exit of %s known from the addon", track.c_str());
+        return;
+    }
+    if (load_pit_exit(track, exit)) {
+        g_pit_exit = exit;
+        swofty::log("[improved-parc-ferme] pit exit of %s known from an earlier visit", track.c_str());
     }
 }
 

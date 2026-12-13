@@ -12,6 +12,7 @@
 #include <swofty/services.hpp>
 #include <swofty/systems/cars.hpp>
 
+#include "game_lock.hpp"
 #include "human_cars.hpp"
 #include "parc_ferme.hpp"
 #include "parc_ferme_store.hpp"
@@ -265,6 +266,8 @@ void frame(double, void *)
     {
         std::lock_guard<std::mutex> lock(g_mutex);
         follow_session(session, g_rules_on);
+        keep_seen_setups_open();
+        parc_ferme_from_game_lock();
         apply_test_switch();
         if (g_parc_ferme_changed) {
             save_parc_ferme();
@@ -390,6 +393,7 @@ SWOFTY_WRAP(Car_Setup_ApplyTuning, uint64_t, void *setup_manager, uint64_t *skip
         int number = car_number(car);
         if (number >= 0) {
             std::lock_guard<std::mutex> lock(g_mutex);
+            setup_seen(setup_manager);
             setup_applied(number, block, values);
         }
     }
@@ -421,7 +425,7 @@ SWOFTY_WRAP(Game_VehicleAntiStallSystem_IsStartPromptActive, bool, void *self, u
 
 SWOFTY_ON_LOAD
 {
-    keep_rows_open();
+    g_can_open_rows = keep_rows_open();
     follow_start_system();
     follow_gear_box();
     follow_lights_wait();
@@ -483,6 +487,7 @@ SWOFTY_REGISTER
     // A restart in qualifying builds the cars again: parc ferme starts over.
     events::on("car.built").after([](std::span<const std::byte>, const events::Context &) {
         std::lock_guard<std::mutex> lock(g_mutex);
+        forget_seen_setups();
         if (g_phase == Phase::qualifying && !g_in_parc_ferme.empty()) {
             log("[improved-parc-ferme] qualifying restarted: parc ferme starts over");
             g_parc_ferme.clear();
@@ -533,6 +538,8 @@ SWOFTY_REGISTER
             log("[improved-parc-ferme] race over: parc ferme forgotten");
         }
         g_race_got_going = false;
+        forget_seen_setups();
+        g_game_locked_rows = false;
         // Quitting the race keeps parc ferme and the pit lane starts: loading the weekend again gives the same race.
         g_session_ended = true;
         g_phase = Phase::other;

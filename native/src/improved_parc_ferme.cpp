@@ -393,7 +393,7 @@ SWOFTY_WRAP(Car_Setup_ApplyTuning, uint64_t, void *setup_manager, uint64_t *skip
         int number = car_number(car);
         if (number >= 0) {
             std::lock_guard<std::mutex> lock(g_mutex);
-            setup_seen(setup_manager);
+            setup_seen(setup_manager, car);
             setup_applied(number, block, values);
         }
     }
@@ -487,7 +487,6 @@ SWOFTY_REGISTER
     // A restart in qualifying builds the cars again: parc ferme starts over.
     events::on("car.built").after([](std::span<const std::byte>, const events::Context &) {
         std::lock_guard<std::mutex> lock(g_mutex);
-        forget_seen_setups();
         if (g_phase == Phase::qualifying && !g_in_parc_ferme.empty()) {
             log("[improved-parc-ferme] qualifying restarted: parc ferme starts over");
             g_parc_ferme.clear();
@@ -539,7 +538,6 @@ SWOFTY_REGISTER
         }
         g_race_got_going = false;
         forget_seen_setups();
-        g_game_locked_rows = false;
         // Quitting the race keeps parc ferme and the pit lane starts: loading the weekend again gives the same race.
         g_session_ended = true;
         g_phase = Phase::other;

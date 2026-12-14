@@ -14,7 +14,7 @@
 namespace improved_parc_ferme {
 
 // Where a car's setup keeps the rows the game has locked, and the rows parc ferme rules lock.
-constexpr uintptr_t kLockedRows = 0x08;
+constexpr uintptr_t kLockMask = 0x08;
 constexpr uintptr_t kSetupChanged = 0x38;
 constexpr uint64_t kParcFermeRows = 0x1203ff82;
 
@@ -34,13 +34,13 @@ inline bool g_told_seen = false;
 inline bool open_locked_rows(uintptr_t setup, const char *where, bool &told)
 {
     uint64_t locked = 0;
-    if (!swofty::mem::read(setup + kLockedRows, locked)) {
+    if (!swofty::mem::read(setup + kLockMask, locked)) {
         return false;
     }
     if ((locked & kParcFermeRows) != kParcFermeRows) {
         return false;
     }
-    *reinterpret_cast<uint64_t *>(setup + kLockedRows) = locked & ~kParcFermeRows;
+    *reinterpret_cast<uint64_t *>(setup + kLockMask) = locked & ~kParcFermeRows;
     *reinterpret_cast<uint8_t *>(setup + kSetupChanged) = 1;
     g_game_locked_rows = true;
     if (!told) {

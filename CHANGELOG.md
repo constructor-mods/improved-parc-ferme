@@ -1,8 +1,10 @@
 # Changelog
 
+## 0.2.11
+- The start lights wait for you at the pit exit again when the game takes your grid setup change late (for example after turning the addon on after qualifying). Before, the lights could go out while you were still driving down the pit lane.
+
 ## 0.2.10
 - Turned the addon on after qualifying (career or Grand Prix)? The setup rows are no longer stuck grey in the race. The rows open, and the setup your car has then counts as your parc ferme setup: change a locked row and you start from the pit lane.
-- The start lights wait for you at the pit exit again when the game takes your grid setup change late. Before, the lights could go out while you were still driving down the pit lane.
 
 ## 0.2.9
 - Brazil, Austria and Monaco: the pit lane start now stops you at the pit exit lights, while the game still drives your car. Before, the car stopped further up the exit road after the game had handed it back to you, so it could fight you or get stuck.

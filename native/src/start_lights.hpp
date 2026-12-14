@@ -39,6 +39,11 @@ inline std::atomic<bool> g_lights_coming{false};
 inline std::atomic<bool> g_lights_begun_in_session{false};
 // A car starts from the pit lane at these lights: they wait for it from their very first step.
 inline std::atomic<bool> g_lights_wait_due{false};
+// Parc ferme is on for this race: the game may still apply a setup changed on the grid as the lights come, so the
+// lights give it a moment before they begin. A broken parc ferme found in that moment makes them wait as usual.
+inline std::atomic<bool> g_late_change_due{false};
+inline std::atomic<double> g_late_change_left{0};
+constexpr double kLateChangeMoment = 1.5;
 
 inline void hold_lights();
 
@@ -50,6 +55,10 @@ inline void *start_lights_update(void *state, void *route, double seconds)
             // After a formation lap the lights begin at once, so the wait starts here, before the car is sent.
             if (g_lights_wait_due.exchange(false)) {
                 hold_lights();
+            }
+            if (g_late_change_due.exchange(false) && !g_lights_wait.load()) {
+                g_late_change_left = kLateChangeMoment;
+                swofty::log("[improved-parc-ferme] start lights: a moment for a setup changed on the grid");
             }
             g_lights_coming = true;
             swofty::log("[improved-parc-ferme] start lights: %.2f s before the lights%s", *delay,
@@ -66,7 +75,16 @@ inline void *start_lights_update(void *state, void *route, double seconds)
                 *delay = kDelayKept;
             }
         }
-        if (!g_lights_wait.load() && *delay <= 0) {
+        if (!g_lights_wait.load() && g_late_change_left.load() > 0 && seconds > 0 && seconds < 0.2) {
+            g_late_change_left = g_late_change_left.load() - seconds;
+            if (*delay < kDelayKept) {
+                *delay = kDelayKept;
+            }
+        }
+        if (g_lights_wait.load()) {
+            g_late_change_left = 0;
+        }
+        if (!g_lights_wait.load() && g_late_change_left.load() <= 0 && *delay <= 0) {
             g_lights_begun = true;
             g_lights_begun_in_session = true;
             swofty::log("[improved-parc-ferme] start lights begin (held %.1f s)", g_lights_waited.load());
@@ -96,13 +114,15 @@ inline void follow_start_lights()
 }
 
 // A race start: the lights may wait again. A car starting from the pit lane makes them wait from the start.
-inline void new_lights(bool wait_due)
+inline void new_lights(bool wait_due, bool late_change_due)
 {
     g_lights_begun = false;
     g_lights_delay_logged = false;
     g_lights_coming = false;
     g_lights_waited = 0;
     g_lights_wait_due = wait_due;
+    g_late_change_due = late_change_due;
+    g_late_change_left = 0;
 }
 
 // A new session: its first start is never a restart.

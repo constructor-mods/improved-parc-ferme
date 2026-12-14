@@ -509,7 +509,7 @@ SWOFTY_REGISTER
         } else {
             log("[improved-parc-ferme] race start %d: the grid has formed up after the formation lap", g_race_starts);
         }
-        new_lights(!g_restart_from_grid && !g_pit_lane_start.empty());
+        new_lights(!g_restart_from_grid && !g_pit_lane_start.empty(), !g_restart_from_grid && !g_parc_ferme.empty());
         g_in_garage.clear();
         g_driven_out.clear();
         g_at_pit_exit.clear();

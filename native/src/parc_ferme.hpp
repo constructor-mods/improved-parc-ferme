@@ -118,6 +118,17 @@ inline std::string rows_off_parc_ferme(const SetupKey &key, const Values &values
     return changed_rows(kept->second, values);
 }
 
+// Whether every setup the game keeps for a car matches its parc ferme setup (it applies two, one after the other).
+inline bool all_setups_match(int car)
+{
+    for (const auto &[key, values] : g_last_applied) {
+        if (key.first == car && !rows_off_parc_ferme(key, values).empty()) {
+            return false;
+        }
+    }
+    return true;
+}
+
 inline void broke_parc_ferme(int car, const std::string &rows)
 {
     g_pit_lane_start.insert(car);
@@ -169,7 +180,7 @@ inline void setup_applied(int car, Block block, const Values &values)
     // A pit lane start found when the race loaded, from a setup the game hadn't put back yet: the game now applies the
     // parc ferme setup, so the car starts from the grid.
     if (g_found_on_load.count(car)) {
-        if (rows.empty()) {
+        if (all_setups_match(car)) {
             g_found_on_load.erase(car);
             g_pit_lane_start.erase(car);
             g_parc_ferme_changed = true;

@@ -5,7 +5,6 @@
 #include "parc_ferme.hpp"
 #include "parc_ferme_store.hpp"
 #include "pit_hold.hpp"
-#include "start_lights.hpp"
 
 #include <swofty/events.hpp>
 
@@ -14,16 +13,12 @@
 
 namespace improved_parc_ferme {
 
-// The race in this session got going: the lights went out. The formation lap doesn't count.
+// The race in this session got going (the start system says the race has started, on the formation lap too).
 inline std::atomic<bool> g_race_got_going{false};
 
 inline void watch_race_got_going(bool racing)
 {
     if (!racing || g_race_got_going.load() || g_race_started_value.load() == 0) {
-        return;
-    }
-    // The start system also says "started" on the formation lap, before the lights.
-    if (g_start_lights_update != nullptr && !g_lights_begun_in_session.load()) {
         return;
     }
     g_race_got_going = true;

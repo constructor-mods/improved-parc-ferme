@@ -17,7 +17,8 @@ Parc fermé the way it works in real F1. Got your setup wrong in qualifying? You
 - Restart qualifying and parc fermé starts over.
 - Restart the race and the pit lane start stays. Change a locked row after the restart and you start from the pit lane too.
 - A red flag restart is from the grid for everyone, in race order, the pit lane starter too.
-- Quit the game between qualifying and the race, or quit before the start and load the race again, and parc fermé is still there. A loaded race checks the setup you have then: back on your qualifying setup, you start on the grid. Once the race is under way, parc fermé is over.
+- Quit the game between qualifying and the race, or quit before the start and load the race again, and parc fermé is still there. A loaded race checks the setup you have then: back on your qualifying setup, you start on the grid.
+- Leave the race once it is under way: in Driver Career and My Team parc fermé stays for that race when you load it again. In Grand Prix it is over.
 - Turned the addon on after qualifying? The rows open anyway, and the setup you have then counts as your parc fermé setup.
 
 ### Works with

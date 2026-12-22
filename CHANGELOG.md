@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.12
+- Career and My Team: leave the race after the start and load it again, and parc ferme is still there. Changed a locked row? You start from the pit lane again. Before, you started on the grid.
+
 ## 0.2.11
 - The start lights wait for you at the pit exit again when the game takes your grid setup change late (for example after turning the addon on after qualifying). Before, the lights could go out while you were still driving down the pit lane.
 

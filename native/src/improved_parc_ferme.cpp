@@ -449,6 +449,7 @@ SWOFTY_REGISTER
             track = std::string(context.session()->track.id());
         }
         std::string name = track_name(track);
+        std::string race = career_race(context, session_number());
         log("[improved-parc-ferme] session start at track \"%s\" (%s)", track.c_str(), name.c_str());
         stop_waiting();
         at_track(name);
@@ -459,6 +460,8 @@ SWOFTY_REGISTER
         } else {
             g_weekend_track = name;
         }
+        g_this_race = race;
+        g_weekend_known = true;
         g_race_starts = 0;
         g_restart_from_grid = false;
         new_session_lights();
@@ -476,10 +479,17 @@ SWOFTY_REGISTER
             if (g_parc_ferme_track != g_weekend_track) {
                 start_qualifying();
             }
+            // Nor does parc ferme kept from another career race at this track.
+            if (!g_kept_race.empty() && g_kept_race != g_this_race) {
+                log("[improved-parc-ferme] parc ferme was from another race (%s): forgotten", g_kept_race.c_str());
+                start_qualifying();
+                forget_saved_parc_ferme();
+            }
             bool had_parc_ferme = !g_parc_ferme.empty();
             load_parc_ferme();
             // The race loaded again in this launch: who starts from the pit lane comes from the setups now.
-            if (loaded_again && had_parc_ferme && !g_take_setup_now) {
+            bool race_again = loaded_again || !g_kept_race.empty();
+            if (race_again && had_parc_ferme && !g_take_setup_now) {
                 check_setups_again();
             }
         }
@@ -529,13 +539,10 @@ SWOFTY_REGISTER
             g_parc_ferme_track = g_weekend_track;
             save_parc_ferme();
         }
-        // The race got going: this weekend's parc ferme is over.
         if (g_phase == Phase::racing && g_race_got_going) {
-            start_qualifying();
-            g_parc_ferme_track.clear();
-            forget_saved_parc_ferme();
-            log("[improved-parc-ferme] race over: parc ferme forgotten");
+            left_the_race();
         }
+        g_weekend_known = false;
         g_race_got_going = false;
         forget_seen_setups();
         // Quitting the race keeps parc ferme and the pit lane starts: loading the weekend again gives the same race.

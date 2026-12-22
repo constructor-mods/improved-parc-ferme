@@ -45,6 +45,8 @@ inline std::set<int> g_pit_lane_start;
 inline std::set<int> g_found_on_load;
 // The track the parc ferme above is from.
 inline std::string g_parc_ferme_track;
+// The career race the parc ferme above was kept from when the player left it. Empty when no race got going yet.
+inline std::string g_kept_race;
 inline std::vector<Message> g_messages;
 // When the last breach message showed, so the pit lane start message doesn't say it again.
 inline Clock::time_point g_breach_told_at{};
@@ -66,6 +68,7 @@ inline void start_qualifying()
     g_in_parc_ferme.clear();
     g_pit_lane_start.clear();
     g_found_on_load.clear();
+    g_kept_race.clear();
     g_take_setup_now = false;
 }
 

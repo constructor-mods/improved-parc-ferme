@@ -2,7 +2,8 @@
 // Quitting the game between qualifying and the race doesn't get you out of parc ferme. The addon keeps which track
 // had its qualifying and each car's parc ferme setup. Back in the race, a car whose setup differs from it starts from
 // the pit lane; a car whose setup matches it (a save from before the change loaded again) starts from the grid. One
-// weekend at a time: practice, a new qualifying or a race at another track starts it over.
+// weekend at a time: practice, a new qualifying or a race at another track starts it over. A career race left after its
+// start keeps it too, for that same race only.
 #pragma once
 #include "parc_ferme.hpp"
 
@@ -18,6 +19,10 @@ constexpr const char *kParcFermeFile = "parc_ferme.txt";
 
 // The track of this weekend, from the session start.
 inline std::string g_weekend_track;
+// The session has started, so the track and the race below are this session's and not the last one's.
+inline bool g_weekend_known = false;
+// Which career race this is. Empty outside a career.
+inline std::string g_this_race;
 
 // Called while holding g_mutex. The file is ours: no game call.
 inline void save_parc_ferme()
@@ -27,6 +32,9 @@ inline void save_parc_ferme()
         return;
     }
     std::string text = "track " + g_weekend_track + "\n";
+    if (!g_kept_race.empty()) {
+        text += "race " + g_kept_race + "\n";
+    }
     for (const auto &[key, values] : g_parc_ferme) {
         text += "setup " + std::to_string(key.first) + " " + std::to_string(int(key.second));
         for (const LockedRow &row : kLockedRows) {
@@ -66,7 +74,7 @@ inline bool read_setup_line(std::istringstream &line, SetupKey &key, Values &val
 // ferme goes on with the setups kept then. Called while holding g_mutex.
 inline void load_parc_ferme()
 {
-    if (!g_parc_ferme.empty() || g_take_setup_now || g_weekend_track.empty()) {
+    if (!g_weekend_known || !g_parc_ferme.empty() || g_take_setup_now || g_weekend_track.empty()) {
         return;
     }
     std::string text;
@@ -84,6 +92,7 @@ inline void load_parc_ferme()
         forget_saved_parc_ferme();
         return;
     }
+    std::string kept_race;
     std::map<SetupKey, Values> kept;
     std::string line;
     std::getline(input, line);
@@ -91,10 +100,22 @@ inline void load_parc_ferme()
         std::istringstream words(line);
         SetupKey key{};
         Values values;
-        if (words >> word && word == "setup" && read_setup_line(words, key, values)) {
+        if (!(words >> word)) {
+            continue;
+        }
+        if (word == "race") {
+            std::getline(words >> std::ws, kept_race);
+        } else if (word == "setup" && read_setup_line(words, key, values)) {
             kept[key] = values;
         }
     }
+    // Kept from another race at this track: that weekend is over.
+    if (!kept_race.empty() && kept_race != g_this_race) {
+        forget_saved_parc_ferme();
+        log("[improved-parc-ferme] parc ferme was from another race (%s): forgotten", kept_race.c_str());
+        return;
+    }
+    g_kept_race = kept_race;
     g_parc_ferme_track = track;
     if (kept.empty()) {
         // A file from an older version (no setups in it): the setups the cars have now are the parc ferme setups.

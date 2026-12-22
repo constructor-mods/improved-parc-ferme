@@ -96,7 +96,7 @@ inline void keep_seen_setups_open()
 // on. The setups the cars have now become their parc ferme setups. Called while holding g_mutex.
 inline void parc_ferme_from_game_lock()
 {
-    if (!g_game_locked_rows || g_phase != Phase::before_start) {
+    if (!g_game_locked_rows || !g_weekend_known || g_phase != Phase::before_start) {
         return;
     }
     g_game_locked_rows = false;
